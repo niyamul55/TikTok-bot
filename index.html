@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Unlimited Booster</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <style>
+        /* Previous pink gradient CSS - same as before */
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        /* ... full CSS from previous message ... */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 TikTok Unlimited</h1>
+        <input type="url" id="videoLink" placeholder="https://vm.tiktok.com/ZS9dPaDuHK24h-fUsSv">
+        <input type="number" id="quantity" placeholder="5000" min="100" max="100000">
+        <button onclick="boost()">🚀 Unlimited Boost</button>
+        
+        <div id="status"></div>
+        <div id="liveCounter" class="live-counter" style="display:none;">
+            Live: <span id="current">0</span>/<span id="total">0</span> 
+            <div class="progress-bar"><div id="progress" class="progress-fill"></div></div>
+            <span id="speed"></span>
+        </div>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const socket = io('ws://localhost:8080');
+        
+        async function boost() {
+            const url = document.getElementById('videoLink').value;
+            const qty = document.getElementById('quantity').value;
+            
+            const res = await fetch('/api/boost', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_url: url, quantity: qty})
+            });
+            
+            const data = await res.json();
+            document.getElementById('status').innerHTML = `ID: ${data.client_id}<br>চলছে...`;
+            
+            socket.emit('join', data.client_id);
+        }
+        
+        socket.on('live_update', data => {
+            document.getElementById('current').textContent = data.current;
+            document.getElementById('total').textContent = data.total;
+            document.getElementById('progress').style.width = data.progress + '%';
+        });
+        
+        socket.on('complete', data => {
+            document.getElementById('results').innerHTML = `
+                ✅ Success: ${data.results.success} likes<br>
+                ❌ Failed: ${data.results.failed}<br>
+                📊 Rate: ${data.success_rate}%
+            `;
+        });
+    </script>
+</body>
+</html>
